@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>台灣暗棋 · 乾坤對弈 (Taiwanese Dark Chess)</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Google Fonts 典雅字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+</head>
+<body data-theme="wood">
+    <!-- 頂部標題與工具列 -->
+    <header class="game-header">
+        <div class="logo-area">
+            <div class="logo-icon">棋</div>
+            <h1 class="game-title">台灣暗棋 · 乾坤對弈</h1>
+        </div>
+        <div class="header-controls">
+            <button id="btn-new-game" class="btn-icon primary" title="開新局">
+                <span>🔄</span> 新局
+            </button>
+            <button id="btn-undo" class="btn-icon" title="悔棋一步">
+                <span>↩️</span> 悔棋
+            </button>
+            <button id="btn-rules" class="btn-icon" title="遊戲規則說明">
+                <span>📜</span> 規則
+            </button>
+            <button id="btn-stats" class="btn-icon" title="戰績統計">
+                <span>📊</span> 戰績
+            </button>
+            <button id="btn-sound-toggle" class="btn-icon" title="切換音效">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast 提示容器 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 主對弈區 -->
+    <main class="main-container">
+        <!-- 左側：AI 對手資訊與難度設定 -->
+        <aside class="side-panel">
+            <div class="panel-title">
+                <span>🤖</span> AI 對手資訊
+            </div>
+            
+            <div class="ai-card">
+                <div class="ai-avatar-wrapper">
+                    <img id="ai-avatar" class="ai-avatar-img" src="assets/images/avatar_expert.jpg" alt="AI Avatar">
+                    <div id="ai-status" class="ai-status-badge">準備就緒</div>
+                </div>
+                <div class="ai-meta">
+                    <div id="ai-name" class="ai-name">折扇策士</div>
+                    <div id="ai-title" class="ai-title">書院棋客</div>
+                </div>
+                <div id="ai-quote" class="ai-quote-box">
+                    「棋盤如戰場，在下今日便與閣下切磋幾局！」
+                </div>
+            </div>
+
+            <div class="panel-title" style="margin-top: 10px;">
+                <span>⚙️</span> 難度選擇
+            </div>
+            <div class="difficulty-selector">
+                <button class="difficulty-btn" data-difficulty="easy">初學<br><small>小沙彌</small></button>
+                <button class="difficulty-btn active" data-difficulty="medium">進階<br><small>折扇策士</small></button>
+                <button class="difficulty-btn" data-difficulty="hard">大師<br><small>國手宗師</small></button>
+            </div>
+
+            <div class="panel-title" style="margin-top: 10px;">
+                <span>🎨</span> 棋盤主題
+            </div>
+            <div class="theme-selector-group">
+                <button class="theme-card-btn active" data-theme="wood">
+                    <span class="theme-swatch swatch-wood"></span>
+                    <div class="theme-text">
+                        <span class="theme-name">經典木紋</span>
+                        <span class="theme-desc">古色紅木 · 溫潤如玉</span>
+                    </div>
+                </button>
+                <button class="theme-card-btn" data-theme="jade">
+                    <span class="theme-swatch swatch-jade"></span>
+                    <div class="theme-text">
+                        <span class="theme-name">墨玉曜黑</span>
+                        <span class="theme-desc">曜黑碧玉 · 翠綠沉金</span>
+                    </div>
+                </button>
+                <button class="theme-card-btn" data-theme="ink">
+                    <span class="theme-swatch swatch-ink"></span>
+                    <div class="theme-text">
+                        <span class="theme-name">禪意水墨</span>
+                        <span class="theme-desc">素雅雲石 · 銀灰意境</span>
+                    </div>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 中央：棋盤本體與回合狀態 -->
+        <section class="board-container">
+            <!-- 回合與陣營狀態列 -->
+            <div class="status-bar">
+                <div id="turn-indicator" class="turn-indicator player-active">
+                    <span class="turn-dot player"></span> 輪到玩家行動
+                </div>
+                <div id="move-counter" class="move-counter" style="color: var(--gold-primary); font-weight: bold;">
+                    第 1 手
+                </div>
+            </div>
+
+            <!-- 4x8 實體棋盤 -->
+            <div class="chess-board-outer">
+                <div id="chess-board" class="chess-board">
+                    <!-- 由 JS 動態渲染 32 格棋子 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側：玩家陣營與陣亡墓地 -->
+        <aside class="side-panel">
+            <div class="panel-title">
+                <span>👤</span> 對弈陣營
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 14px;">玩家陣營：</span>
+                    <span id="player-color-badge" class="color-badge neutral">未定（翻牌決定）</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 14px;">AI 陣營：</span>
+                    <span id="ai-color-badge" class="color-badge neutral">未定</span>
+                </div>
+            </div>
+
+            <div class="panel-title" style="margin-top: 12px;">
+                <span>⚔️</span> 陣亡棋子
+            </div>
+            
+            <!-- 紅方陣亡區 -->
+            <div class="graveyard-section">
+                <div class="graveyard-title">
+                    <span>紅方被吃：</span>
+                </div>
+                <div id="graveyard-red" class="graveyard-chips"></div>
+            </div>
+
+            <!-- 黑方陣亡區 -->
+            <div class="graveyard-section">
+                <div class="graveyard-title">
+                    <span>黑方被吃：</span>
+                </div>
+                <div id="graveyard-black" class="graveyard-chips"></div>
+            </div>
+
+            <div class="panel-title" style="margin-top: 12px;">
+                <span>📖</span> 吃子口訣
+            </div>
+            <div style="font-size: 12px; color: #9ca3af; line-height: 1.6; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 8px;">
+                • <b>帥 > 仕 > 相 > 俥 > 傌 > 炮 > 兵</b><br>
+                • <b>兵可吃帥</b>，帥不可吃兵<br>
+                • <b>同階可互吃</b>，明棋不可吃暗棋<br>
+                • <b>炮 / 包</b> 隔一子（炮架）跳吃無階級限制
+            </div>
+        </aside>
+    </main>
+
+    <!-- 規則說明彈窗 Modal -->
+    <div id="rules-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">📜 台灣暗棋（半棋）規則指南</h2>
+                <button id="btn-close-rules" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h3>一、開局與陣營決定</h3>
+                <p>棋盤為 4×8（共 32 格），開局時所有 32 顆棋子背面朝上隨機混洗。由先手隨機翻開一顆棋子，翻出的棋子顏色即決定先手執該顏色，另一方執相反顏色。</p>
+
+                <h3>二、每回合行動（三選一）</h3>
+                <p>1. <b>翻棋</b>：點擊任一未翻開的暗棋，將其翻開成明棋。<br>
+                   2. <b>移動</b>：選擇已翻開且屬於己方的棋子，向上下左右相鄰的空格移動一步。<br>
+                   3. <b>吃子</b>：移動至相鄰已翻開的敵方棋子格將其吃掉（需符合階級吃子規則）。</p>
+
+                <h3>三、階級吃子位階表</h3>
+                <table class="rank-table">
+                    <thead>
+                        <tr>
+                            <th>階級</th>
+                            <th>紅方</th>
+                            <th>黑方</th>
+                            <th>可吃對象</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>7（極）</td><td>帥 (1顆)</td><td>將 (1顆)</td><td>仕相俥傌炮（不可吃兵卒）</td></tr>
+                        <tr><td>6（陸）</td><td>仕 (2顆)</td><td>士 (2顆)</td><td>仕相俥傌炮兵（及黑方同階以下）</td></tr>
+                        <tr><td>5（伍）</td><td>相 (2顆)</td><td>象 (2顆)</td><td>相俥傌炮兵（及黑方同階以下）</td></tr>
+                        <tr><td>4（肆）</td><td>俥 (2顆)</td><td>車 (2顆)</td><td>俥傌炮兵（及黑方同階以下）</td></tr>
+                        <tr><td>3（參）</td><td>傌 (2顆)</td><td>馬 (2顆)</td><td>傌炮兵（及黑方同階以下）</td></tr>
+                        <tr><td>2（特）</td><td>炮 (2顆)</td><td>包 (2顆)</td><td><b>隔一子跳吃</b>，無階級限制</td></tr>
+                        <tr><td>1（壹）</td><td>兵 (5顆)</td><td>卒 (5顆)</td><td><b>帥/將</b> 或 <b>兵/卒</b></td></tr>
+                    </tbody>
+                </table>
+
+                <h3>四、特殊規則</h3>
+                <p>• <b>炮 / 包 跳吃</b>：直線方向中間必須剛好夾一顆棋子（炮架，明暗敵我皆可），可跳吃遠處任何已翻開的敵方棋子。炮不能直接吃鄰近棋子。<br>
+                   • <b>兵吃帥、帥不吃兵</b>：五階最小的兵/卒能剋制最大的帥/將，體現兵貴神速、以下克上的博弈樂趣！<br>
+                   • <b>勝負判定</b>：吃光對方所有棋子，或使對方無子可動（困斃）者獲勝。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 戰績統計彈窗 Modal -->
+    <div id="stats-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">📊 對弈戰績統計</h2>
+                <button id="btn-close-stats" class="modal-close">&times;</button>
+            </div>
+            <div id="stats-body" class="modal-body">
+                <!-- 由 JS 動態注入各難度勝敗統計 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 結算彈窗 Modal -->
+    <div id="game-over-modal" class="modal-overlay">
+        <div class="modal-box" style="text-align: center; align-items: center;">
+            <h2 id="game-over-title" class="modal-title" style="font-size: 26px;">🎉 恭喜獲勝！</h2>
+            <p id="game-over-reason" style="color: #e5e7eb; margin: 10px 0; font-size: 16px;">紅方吃光所有黑子！</p>
+            <button id="btn-restart-game" class="btn-icon primary" style="padding: 10px 28px; font-size: 16px; margin-top: 10px;">
+                <span>🔄</span> 再來一局
+            </button>
+        </div>
+    </div>
+
+    <!-- 頁腳 -->
+    <footer class="game-footer">
+        台灣暗棋 · 乾坤對弈 (Taiwanese Dark Chess) | 專為 Google Antigravity & Web 打造
+    </footer>
+
+    <!-- 腳本載入順序 -->
+    <script src="js/constants.js"></script>
+    <script src="js/rules.js"></script>
+    <script src="js/board.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
